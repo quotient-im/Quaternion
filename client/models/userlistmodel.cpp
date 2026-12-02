@@ -186,7 +186,11 @@ int UserListModel::findUserPos(const Quotient::RoomMember& m) const
 
 int UserListModel::findUserPos(const QString& username) const
 {
-    return static_cast<int>(Quotient::lowerBoundMemberIndex(m_memberIds, username, m_currentRoom));
+    return static_cast<int>(std::ranges::lower_bound(
+        m_memberIds, username,
+        [room = m_currentRoom](const QString& userId, const QString& name) {
+            return Quotient::MemberSorter{}(room->member(userId).displayName(), name);
+        }) - std::ranges::begin(m_memberIds));
 }
 
 void UserListModel::doFilter(const QString& filterString)

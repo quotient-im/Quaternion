@@ -15,7 +15,7 @@ VerificationDialog::VerificationDialog(Session* session, QWidget* parent)
     , session(session)
 {
     // The same check as in Session::handleEvent() in the KeyVerificationKeyEvent branch
-    QUO_CHECK(session->state() == Session::WAITINGFORKEY || session->state() == Session::ACCEPTED);
+    QUO_CHECK(session->state() == Session::TRANSITIONED);
 
     addWidget(new QLabel(
       tr("Confirm that the same icons, in the same order are displayed on the other side")));
@@ -45,7 +45,7 @@ VerificationDialog::VerificationDialog(Session* session, QWidget* parent)
     //     QDialogButtonBox::Discard doesn't trigger QDialog::rejected as it has DestructiveRole
     connect(this, &QDialog::rejected, session, [session] {
         if (session->state() != Session::CANCELED)
-            session->cancelVerification(Session::USER);
+            session->cancelVerification();
     });
 }
 
@@ -57,7 +57,7 @@ void VerificationDialog::buttonClicked(QAbstractButton* button)
         session->sendMac();
         accept();
     } else if (button == this->button(QDialogButtonBox::Discard)) {
-        session->cancelVerification(Session::MISMATCHED_SAS);
+        session->cancelVerification();
         reject();
     } else
         QUO_ALARM_X(false, "Unknown button: " % button->text());

@@ -893,8 +893,9 @@ QVariant MessageEventModel::data(const QModelIndex& idx, int role) const
     case VerificationStateRole: {
         // If evt is EncryptedEvent (i.e. it wasn't decrypted) originalEvent() will return nullptr
         const auto* const encryptedEvent = evt.originalEvent();
-        return encryptedEvent ? m_currentRoom->connection()->isVerifiedSession(
-                                    encryptedEvent->sessionId().toLatin1())
+        return encryptedEvent ? m_currentRoom->connection()->isVerifiedDevice(
+                                    encryptedEvent->senderId(),
+                                    encryptedEvent->deviceId())
                                     ? VerificationState::Verified
                                     : VerificationState::Unverified
                               : VerificationState::NotRelevant;

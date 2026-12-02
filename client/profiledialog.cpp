@@ -239,7 +239,7 @@ void ProfileDialog::setVerifiedItem(int row, const QString& deviceId)
         {
             if (auto session = verifyAction->data().value<KVSession*>()) {
                 if (session->state() != KVSession::CANCELED)
-                    session->cancelVerification(KVSession::USER);
+                    session->cancelVerification();
             } else
                 initiateVerification(deviceId, verifyAction);
         });
@@ -402,18 +402,15 @@ void ProfileDialog::uploadAvatar()
             });
 }
 
-inline QString errorToMessage(Quotient::KeyVerificationSession::Error e)
+inline QString errorToMessage(Quotient::KeyVerificationSession::State s)
 {
-    switch (e) {
-        using enum Quotient::KeyVerificationSession::Error;
-    case TIMEOUT:
-    case REMOTE_TIMEOUT: return ProfileDialog::tr("Verification timed out");
-    case USER:           return ProfileDialog::tr("Verification was cancelled");
-    case REMOTE_USER:    return ProfileDialog::tr("Verification was cancelled on the other side");
-    case MISMATCHED_SAS:
-    case REMOTE_MISMATCHED_SAS:
-        return ProfileDialog::tr("Verification failed: icons did not match");
-    default:             return ProfileDialog::tr("Verification did not succeed");
+    switch (s) {
+    case Quotient::KeyVerificationSession::CANCELLED:
+        return ProfileDialog::tr("Verification was cancelled");
+    case Quotient::KeyVerificationSession::NOTFOUND:
+        return ProfileDialog::tr("Verification session not found");
+    default:
+        return ProfileDialog::tr("Verification did not succeed");
     }
 }
 
@@ -425,11 +422,12 @@ Quotient::KeyVerificationSession* ProfileDialog::initiateVerification(const QStr
     verifyAction->setData(QVariant::fromValue(session));
     verifyAction->setText(tr("Cancel"));
     setStatusMessage(tr("Please accept the verification request on the device you want to verify"));
-    connect(session, &KeyVerificationSession::finished, this, [this, session, verifyAction] {
-        if (session->state() == KeyVerificationSession::DONE)
+    connect(session, &KeyVerificationSession::stateChanged, this, [this, session, verifyAction] {
+        using enum KeyVerificationSession::State;
+        if (session->state() == DONE) {
             refreshDevices();
-        else {
-            setStatusMessage(errorToMessage(session->error()));
+        } else if (session->state() == CANCELLED || session->state() == NOTFOUND) {
+            setStatusMessage(errorToMessage(session->state()));
             verifyAction->setText(tr("Verify..."));
             verifyAction->setData(QVariant::fromValue(nullptr));
         }
@@ -440,10 +438,10 @@ Quotient::KeyVerificationSession* ProfileDialog::initiateVerification(const QStr
         using enum KeyVerificationSession::State;
         if (auto s = session->state(); s == READY) {
             setStatusMessage({});
-            session->sendStartSas();
-        } else if (s != WAITINGFORACCEPT && s != ACCEPTED && s != CANCELED && s != DONE) {
+            session->startSas();
+        } else if (s != TRANSITIONED && s != DONE && s != CANCELED) {
             qCritical(MAIN) << "Unexpected state of key verification session:" << terse << s;
-            session->cancelVerification(KeyVerificationSession::UNEXPECTED_MESSAGE);
+            session->cancelVerification();
         }
     });
     QtFuture::connect(session, &KeyVerificationSession::sasEmojisChanged)
@@ -456,6 +454,6 @@ Quotient::KeyVerificationSession* ProfileDialog::initiateVerification(const QStr
           dialog->show();
       });
     connect(this, &QDialog::finished, session,
-            [session] { session->cancelVerification(KeyVerificationSession::USER); });
+            [session] { session->cancelVerification(); });
     return session;
 }
