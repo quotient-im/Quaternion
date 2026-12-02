@@ -126,3 +126,5 @@ void NetworkConfigDialog::load()
     if (port > 0)
         proxyPort->setValue(port);
 }
+
+#include "networkconfigdialog.moc"

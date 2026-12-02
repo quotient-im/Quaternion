@@ -335,3 +335,5 @@ void RoomListDock::refreshTitle()
 {
     setWindowTitle(tr("Rooms (%L1)").arg(model->totalRooms()));
 }
+
+#include "roomlistdock.moc"

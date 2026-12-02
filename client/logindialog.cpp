@@ -272,3 +272,5 @@ void LoginDialog::loginWithSso()
         instructionsBox->open();
     }
 }
+
+#include "logindialog.moc"

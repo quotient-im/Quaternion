@@ -122,3 +122,5 @@ void Dialog::buttonClicked(QAbstractButton* button)
             ; // Derived classes may completely replace or reuse this method
     }
 }
+
+#include "dialog.moc"

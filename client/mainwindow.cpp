@@ -1463,3 +1463,5 @@ void MainWindow::closeEvent(QCloseEvent* event)
             }
         });
 }
+
+#include "mainwindow.moc"

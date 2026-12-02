@@ -904,3 +904,5 @@ QVariant MessageEventModel::data(const QModelIndex& idx, int role) const
 
     return {};
 }
+
+#include "messageeventmodel.moc"

@@ -36,3 +36,5 @@ RoomListModel* AbstractRoomOrdering::model() const
 {
     return static_cast<RoomListModel*>(parent());
 }
+
+#include "abstractroomordering.moc"

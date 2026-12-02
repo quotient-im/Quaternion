@@ -457,3 +457,5 @@ Quotient::KeyVerificationSession* ProfileDialog::initiateVerification(const QStr
             [session] { session->cancelVerification(); });
     return session;
 }
+
+#include "profiledialog.moc"

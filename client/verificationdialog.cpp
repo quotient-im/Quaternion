@@ -62,3 +62,5 @@ void VerificationDialog::buttonClicked(QAbstractButton* button)
     } else
         QUO_ALARM_X(false, "Unknown button: " % button->text());
 }
+
+#include "verificationdialog.moc"

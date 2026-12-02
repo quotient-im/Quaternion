@@ -198,3 +198,5 @@ QString UserListDock::getSelectedUser() const
     Q_ASSERT(!member.isEmpty());
     return member.id();
 }
+
+#include "userlistdock.moc"

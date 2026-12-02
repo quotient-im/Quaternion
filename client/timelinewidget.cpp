@@ -335,3 +335,5 @@ Qt::KeyboardModifiers TimelineWidget::getModifierKeys() const
 {
     return QGuiApplication::keyboardModifiers();
 }
+
+#include "timelinewidget.moc"

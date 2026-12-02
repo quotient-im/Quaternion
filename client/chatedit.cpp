@@ -306,3 +306,5 @@ bool ChatEdit::pastePlaintextByDefault()
 {
     return Quotient::Settings().get("UI/paste_plaintext_by_default", true);
 }
+
+#include "chatedit.moc"

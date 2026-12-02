@@ -47,3 +47,5 @@ void DockModeMenu::updateMode()
     else
         dockedAction->setChecked(true);
 }
+
+#include "dockmodemenu.moc"

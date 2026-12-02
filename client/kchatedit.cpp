@@ -269,3 +269,5 @@ void KChatEdit::keyPressEvent(QKeyEvent *event)
     QTextEdit::keyPressEvent(event);
 }
 
+
+#include "kchatedit.moc"

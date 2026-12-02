@@ -276,3 +276,5 @@ void QuaternionRoom::sendMessage(const QTextDocumentFragment& richText,
                                ? std::make_unique<EventContent::TextContent>(html, u"text/html"_s)
                                : nullptr);
 }
+
+#include "quaternionroom.moc"

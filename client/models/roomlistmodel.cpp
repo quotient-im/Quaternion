@@ -598,3 +598,5 @@ void RoomListModel::refresh(Room* room, const QVector<int>& roles)
         emit dataChanged(idx.parent(), idx.parent(), roles);
     });
 }
+
+#include "roomlistmodel.moc"

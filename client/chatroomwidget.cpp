@@ -865,3 +865,5 @@ int ChatRoomWidget::maximumChatEditHeight() const
 {
     return height() / 3;
 }
+
+#include "chatroomwidget.moc"

@@ -513,3 +513,5 @@ void CreateRoomDialog::accountSwitched()
     nextInvitee->setEditText(savedCurrentText);
     completer->setCompletionPrefix(savedCurrentText);
 }
+
+#include "roomdialogs.moc"

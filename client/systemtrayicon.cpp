@@ -127,3 +127,5 @@ void SystemTrayIcon::focusChanged(QWidget* old)
         m_notified = false;
     }
 }
+
+#include "systemtrayicon.moc"

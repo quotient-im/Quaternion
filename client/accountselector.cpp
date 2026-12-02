@@ -72,3 +72,5 @@ int AccountSelector::indexOfAccount(Connection* a) const
 
     return -1;
 }
+
+#include "accountselector.moc"

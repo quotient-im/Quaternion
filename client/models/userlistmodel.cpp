@@ -211,3 +211,5 @@ void UserListModel::doFilter(const QString& filterString)
     qCDebug(MODELS) << "Filtering" << m_memberIds.size() << "user(s) in"
                     << m_currentRoom->displayName() << "took" << et;
 }
+
+#include "userlistmodel.moc"
