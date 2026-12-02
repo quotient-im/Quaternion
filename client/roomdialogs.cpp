@@ -276,7 +276,7 @@ void RoomSettingsDialog::apply()
                 return true;
             });
         connect(room, &Room::upgradeFailed, this, &Dialog::applyFailed, Qt::SingleShotConnection);
-        room->switchVersion(version->text());
+        room->upgrade(version->text());
         return; // It's either a version upgrade or everything else
     }
     if (roomName->text() != room->name())

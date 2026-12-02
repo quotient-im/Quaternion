@@ -186,7 +186,7 @@ QuaternionRoom::EventFuture QuaternionRoom::ensureHistory(const QString& upToEve
                                                           quint16 maxWaitSeconds)
 {
     if (auto eventIt = findInTimeline(upToEventId); eventIt != historyEdge())
-        return makeReadyVoidFuture();
+        return QtFuture::makeReadyVoidFuture();
 
     if (allHistoryLoaded())
         return {};
