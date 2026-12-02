@@ -9,6 +9,10 @@ defaults:
   run:
     shell: bash
 
+permissions:
+  contents: read
+  security-events: write
+
 # A note on bash code style (specifically if's)
 # - No attempt to be POSIX-compliant, it's Bash (4.x+) here
 # - In if's, use [[ ... ]] instead of [ ... ]; BUT quote strings around and next
@@ -46,70 +50,101 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04, macos-14, windows-latest ]
-        qt-version: [ 6 ]
+        os: [ ubuntu-26.04, macos-15, windows-latest ]
+        qt-version: [ '6.10' ]
         override-compiler: [ '', GCC ] # Defaults: MSVC on Windows, Clang elsewhere
         composition: [ own-quotient, static, dynamic ]
         exclude:
         # Unsupported combinations
         - os: windows-latest
           composition: dynamic
-        - os: macos-14
+        - os: macos-15
+          composition: dynamic
+        - os: macos-15-intel
           composition: dynamic
         - os: windows-latest
           override-compiler: GCC
-        - os: macos-14
+        - os: macos-15
+          override-compiler: GCC
+        - os: macos-15-intel
           override-compiler: GCC
         include:
-        - os: ubuntu-24.04
+        - os: ubuntu-26.04
           composition: own-quotient
           check: appstream # Use one of faster paths for validation
-        - os: ubuntu-24.04
+        - os: ubuntu-26.04
           # Use the variation with external libQuotient to do CodeQL analysis
           # (libQuotient is analysed in its own repo)
           composition: dynamic
           check: codeql
 
     env:
-      QTKEYCHAIN_REF: 0.14.3
-      QUOTIENT_REF: 0.9.x
+      GCC_VERSION: -15
+      CLANG_VERSION: -20
+      QTKEYCHAIN_REF: 0.18.0
+      QUOTIENT_REF: kitsune/release-0.10-beta2
       VERSION: ${{ needs.Prepare.outputs.version }}
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: ${{ matrix.composition == 'own-quotient' }}
 
-    - name: Install Qt (non-Linux)
-      if: "!startsWith(matrix.os, 'ubuntu')"
-      uses: jurplel/install-qt-action@v4.1.1
+    - name: Install CMake
+      uses: jwlawson/actions-setup-cmake@v2
       with:
-        version: "6.6"
+        cmake-version: '3.x'
+
+    - name: Install Qt and necessary tools
+      uses: jurplel/install-qt-action@v4.5.0
+      with:
+        version: '${{ matrix.qt-version }}.*'
         cache: true
         cache-key-prefix: Qt
         modules: 'qtmultimedia'
-        tools: "tools_ninja${{ startsWith(matrix.os, 'windows') && ' tools_opensslv3_x64' || '' }}"
+        tools: "${{ !startsWith(matrix.os, 'ubuntu') && 'tools_ninja' || '' }}\
+                ${{ startsWith(matrix.os, 'windows') && ' tools_opensslv3_x64' || '' }}"
 
     # Install on Linux via apt to test against Qt coming from the package manager
     - name: Install dependencies (Linux)
       if: startsWith(matrix.os, 'ubuntu')
       run: |
-        sudo apt-get -q update
-        sudo apt-get -qq install libolm-dev ninja-build \
-            qt6-declarative-dev qt6-base-private-dev qt6-tools-dev qt6-tools-dev-tools \
-            qt6-l10n-tools qml6-module-qtquick-controls qt6-multimedia-dev qtkeychain-qt6-dev
+        sudo apt-get -qq update
+        sudo apt-get -q install \
+            ninja-build clang$CLANG_VERSION qt6-declarative-dev qt6-base-private-dev \
+            qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools \
+            qml6-module-qtquick-controls qt6-multimedia-dev qtkeychain-qt6-dev \
+            rustc cargo
 
-    - name: Setup environment
+    - name: Install Rustup (Windows)
+      if: startsWith(matrix.os, 'windows')
       run: |
-        if [[ '${{ matrix.override-compiler }}' == 'GCC' ]]; then
-            echo "CC=gcc" >>$GITHUB_ENV
-            echo "CXX=g++" >>$GITHUB_ENV
+        $ProgressPreference = "SilentlyContinue"
+        Invoke-WebRequest https://win.rustup.rs/ -OutFile rustup-init.exe
+        .\rustup-init.exe -y --default-host=x86_64-pc-windows-msvc
+        del rustup-init.exe
+        rustup target add x86_64-pc-windows-msvc
+      shell: powershell
+
+    - name: Install Rustup (Mac)
+      if: startsWith(matrix.os, 'macos')
+      run: |
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs > rustup-init.sh
+        sh rustup-init.sh -y --default-toolchain none
+        rustup target add "${{ contains(matrix.os, '-intel') && 'x86_64-apple-darwin' || 'aarch64-apple-darwin' }}"
+
+    - name: Setup build environment
+      run: |
+        if [ '${{ matrix.override-compiler }}' == 'GCC' ]; then
+            echo "CC=gcc$GCC_VERSION" >>$GITHUB_ENV
+            echo "CXX=g++$GCC_VERSION" >>$GITHUB_ENV
         elif [[ '${{ runner.os }}' == 'Linux' ]]; then
-            echo "CC=clang" >>$GITHUB_ENV
-            echo "CXX=clang++" >>$GITHUB_ENV
+            echo "CC=clang$CLANG_VERSION" >>$GITHUB_ENV
+            echo "CXX=clang++$CLANG_VERSION" >>$GITHUB_ENV
         fi
-        echo "CMAKE_ARGS=-GNinja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+        echo "CMAKE_ARGS=-G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
               ${{ runner.os != 'Linux' && '-DCMAKE_MAKE_PROGRAM=$IQTA_TOOLS/Ninja/ninja' || '' }} \
+              -DCMAKE_INSTALL_PREFIX=~/.local \
               -DCMAKE_PREFIX_PATH=~/.local \
               ${{ runner.os == 'macOS' && '-DOPENSSL_ROOT_DIR=`brew --prefix openssl`' ||
                   runner.os == 'Windows' && '-DOPENSSL_ROOT_DIR=$IQTA_TOOLS/OpenSSLv3/Win_x64/' || '' }} \
@@ -117,40 +152,50 @@ jobs:
             >>$GITHUB_ENV
 
     - name: Setup MSVC environment
-      uses: ilammy/msvc-dev-cmd@v1
+      uses: step-security/msvc-dev-cmd@v1.13.1
       if: startsWith(matrix.os, 'windows')
       with:
         arch: x64
 
-    - name: Get, build and install QtKeychain
+    - name: Build and install QtKeychain (non-Linux)
       if: "!startsWith(matrix.os, 'ubuntu')"
       run: |
+        cd ..
         git clone --depth=1 -b $QTKEYCHAIN_REF https://github.com/frankosterfeld/qtkeychain
         cd qtkeychain
-        cmake -S . -B build $CMAKE_ARGS -DBUILD_WITH_QT6=ON -DCMAKE_INSTALL_PREFIX=~/.local
+        cmake -S . -B build -DBUILD_WITH_QT6=ON -DBUILD_TRANSLATIONS=OFF $CMAKE_ARGS
         cmake --build build --target install
         if [[ '${{ matrix.composition }}' == 'dynamic' ]]; then
             QTKEYCHAIN_SO_PATH=$(dirname $(find ~/.local/lib* -name 'libqt?keychain.so'))
             test -n "$QTKEYCHAIN_SO_PATH"
         fi
 
-    - name: Get, build and install Olm
-      if: "!startsWith(matrix.os, 'ubuntu')"
+    - name: Build and install Corrosion
       run: |
-        git clone --depth=1 https://gitlab.matrix.org/matrix-org/olm.git
-        cmake -S olm -B olm/build $CMAKE_ARGS \
-            -DCMAKE_INSTALL_PREFIX=~/.local -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-        cmake --build olm/build --target install
+        cd ..
+        git clone --depth=1 -b v0.6.1 https://github.com/corrosion-rs/corrosion
+        cd corrosion
+        cmake -S . -B build $CMAKE_ARGS
+        cmake --build build --target install
+
+    - name: Build and install ECM
+      run: |
+        cd ..
+        git clone --depth=1 https://invent.kde.org/frameworks/extra-cmake-modules.git
+        cd extra-cmake-modules
+        cmake -S . -B build $CMAKE_ARGS
+        cmake --build build --target install
 
     - name: Get, build and install libQuotient
       if: matrix.composition != 'own-quotient'
       run: |
+        cd ..
         git clone --depth=1 -b $QUOTIENT_REF https://github.com/quotient-im/libQuotient
         cd libQuotient
-        cmake -S . -B build $CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=~/.local -DCMAKE_PREFIX_PATH=~/.local
+        cmake -S . -B build $CMAKE_ARGS
         cmake --build build --target install
         if [[ '${{ matrix.composition }}' == 'dynamic' ]]; then
-            QUOTIENT_SO_PATH=$(dirname $(find ~/.local/lib* -name libQuotient*.so))
+            QUOTIENT_SO_PATH=$(dirname $(find ~/.local/lib* -name 'libQuotient*.so'))
             test -n "$QUOTIENT_SO_PATH"
             echo "DEP_SO_PATH=$DEP_SO_PATH:$QUOTIENT_SO_PATH" >>$GITHUB_ENV
         fi
@@ -226,8 +271,7 @@ jobs:
                 # NB: $OUTPUT is both used in this script further below and
                 # propagated by linuxdeploy to appimagetool as the target path
                 export OUTPUT=$PACKAGE_STEM.AppImage
-                QMAKE=/usr/bin/qmake${{ matrix.qt-version }} \
-                    QML_SOURCES_PATHS=$GITHUB_WORKSPACE/client/qml \
+                QML_SOURCES_PATHS=$GITHUB_WORKSPACE/client/qml \
                     linuxdeploy/linuxdeploy-x86_64.AppImage --appdir $DESTDIR \
                     --plugin qt --output appimage
                 ;;
