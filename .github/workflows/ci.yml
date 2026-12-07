@@ -196,7 +196,7 @@ jobs:
 
     - name: Build and install libQuotient
       if: matrix.composition != 'own-quotient'
-      shell: ${{ startsWith(matrix.os, 'windows') && 'pwsh' || 'bash' }}
+      shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
       run: |
         cmake --build ../libQuotient/build
         cmake --install ../libQuotient/build
@@ -239,7 +239,7 @@ jobs:
         echo "FULL_INSTALL_PATH=$DESTDIR$INSTALL_PATH" >>$GITHUB_ENV
 
     - name: Build and install Quaternion
-      shell: ${{ startsWith(matrix.os, 'windows') && 'pwsh' || 'bash' }}
+      shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
       run: cmake --build build --target install
 
     - name: Perform CodeQL analysis
