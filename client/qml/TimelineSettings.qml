@@ -1,5 +1,5 @@
 import QtQuick 2.4
-import Quotient 1.0
+import io.github.quotient_im.libquotient
 
 Settings {
     readonly property int animations_duration_ms_impl: value("UI/animations_duration_ms", 400)

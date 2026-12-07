@@ -34,14 +34,6 @@ TimelineWidget::TimelineWidget(ChatRoomWidget* chatRoomWidget)
     , indexToMaybeRead(-1)
     , readMarkerOnScreen(false)
 {
-    using namespace Quotient;
-    qmlRegisterUncreatableType<QuaternionRoom>("Quotient", 1, 0, "Room",
-                                               "Room objects can only be created by libQuotient");
-    qmlRegisterAnonymousType<RoomMember>("Quotient", 1);
-    qmlRegisterAnonymousType<GetRoomEventsJob>("Quotient", 1);
-    qmlRegisterAnonymousType<MessageEventModel>("Quotient", 1);
-    qmlRegisterType<Settings>("Quotient", 1, 0, "Settings");
-
     setResizeMode(SizeRootObjectToView);
 
     engine()->setNetworkAccessManagerFactory(&namFactory);

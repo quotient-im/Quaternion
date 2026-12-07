@@ -72,18 +72,6 @@ QHash<int, QByteArray> MessageEventModel::roleNames() const
 MessageEventModel::MessageEventModel(QObject* parent)
     : QAbstractListModel(parent)
 {
-    using namespace Quotient;
-    qmlRegisterAnonymousType<FileTransferInfo>("Quotient", 1);
-    qmlRegisterAnonymousType<EventForQml>("Quotient", 1);
-    qmlRegisterUncreatableMetaObject(EventStatus::staticMetaObject,
-                                     "Quotient", 1, 0, "EventStatus",
-                                     "Access to EventStatus enums only");
-    qmlRegisterUncreatableMetaObject(EventGrouping::staticMetaObject,
-                                     "Quotient", 1, 0, "EventGrouping",
-                                     "Access to enums only");
-    qmlRegisterUncreatableMetaObject(VerificationState::staticMetaObject,
-                                     "Quotient", 1, 0, "VerificationState",
-                                     "Access to enums only");
     // This could be a single line in changeRoom() but then there's a race
     // condition between the model reset completion and the room property
     // update in QML - connecting the two signals early on overtakes any QML

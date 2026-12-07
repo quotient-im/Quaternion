@@ -83,6 +83,7 @@ struct EventForQml {
     QString content;
 
     Q_GADGET
+    QML_VALUE_TYPE(eventData)
     Q_PROPERTY(Quotient::EventId eventId MEMBER eventId FINAL)
     Q_PROPERTY(Quotient::RoomMember sender MEMBER sender FINAL)
     Q_PROPERTY(QString content MEMBER content FINAL)
@@ -90,6 +91,7 @@ struct EventForQml {
 
 namespace EventGrouping {
 Q_NAMESPACE
+QML_ELEMENT
 
 enum Values {
     KeepPreviousGroup = 0,
@@ -102,6 +104,7 @@ Q_ENUM_NS(Values)
 
 namespace VerificationState {
 Q_NAMESPACE
+QML_ELEMENT
 
 enum Values {
     Unverified = 0,

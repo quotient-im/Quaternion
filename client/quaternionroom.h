@@ -21,6 +21,8 @@ class QTextDocumentFragment;
 class QuaternionRoom: public Quotient::Room
 {
     Q_OBJECT
+    QML_NAMED_ELEMENT(Room)
+    QML_UNCREATABLE("")
 public:
     using RoomEvent = Quotient::RoomEvent;
 

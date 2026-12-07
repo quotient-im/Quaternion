@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.3
-import Quotient 1.0
+import io.github.quotient_im.quaternion
 
 Frame {
     id: roomHeader

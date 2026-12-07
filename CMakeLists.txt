@@ -228,8 +228,17 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE QT_NO_JAVA_STYLE_ITERATORS)
 if (NOT CMAKE_CXX_COMPILER_ID STREQUAL GNU) # https://bugzilla.redhat.com/show_bug.cgi?id=1721553
     target_precompile_headers(${PROJECT_NAME} PRIVATE <Quotient/room.h>)
 endif ()
-target_link_libraries(${PROJECT_NAME} ${QUOTIENT}
+target_link_libraries(${PROJECT_NAME} PRIVATE ${QUOTIENT} ${QUOTIENT}plugin
     ${Qt}::Widgets ${Qt}::Quick ${Qt}::Qml ${Qt}::Gui ${Qt}::Network ${Qt}::QuickControls2 ${Qt}::QuickWidgets)
+
+qt_policy(SET QTP0001 NEW)
+qt_add_qml_module(${PROJECT_NAME}
+    URI io.github.quotient_im.quaternion
+    DEPENDENCIES io.github.quotient_im.libquotient
+)
+set_property(SOURCE ${CMAKE_BINARY_DIR}/quaternion_qmltyperegistrations.cpp
+    APPEND PROPERTY INCLUDE_DIRECTORIES
+    ${PROJECT_SOURCE_DIR}/client ${PROJECT_SOURCE_DIR}/client/models)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     CXX_STANDARD 23
