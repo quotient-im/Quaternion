@@ -186,22 +186,29 @@ jobs:
         cmake -S . -B build $CMAKE_ARGS
         cmake --build build --target install
 
-    - name: Get, build and install libQuotient
+    - name: Get and configure libQuotient
       if: matrix.composition != 'own-quotient'
       run: |
         cd ..
         git clone --depth=1 -b $QUOTIENT_REF https://github.com/quotient-im/libQuotient
         cd libQuotient
         cmake -S . -B build $CMAKE_ARGS
-        cmake --build build
-        cmake --install build
-        if [[ '${{ matrix.composition }}' == 'dynamic' ]]; then
-            # Only the top-level lib dir: the QML plugin under lib/qml also
-            # matches libQuotient*.so and would make this multi-line
-            QUOTIENT_SO_PATH=$(dirname $(find ~/.local/lib* -maxdepth 1 -name 'libQuotient*.so'))
-            test -n "$QUOTIENT_SO_PATH"
-            echo "DEP_SO_PATH=$DEP_SO_PATH:$QUOTIENT_SO_PATH" >>$GITHUB_ENV
-        fi
+
+    - name: Build and install libQuotient
+      if: matrix.composition != 'own-quotient'
+      shell: ${{ startsWith(matrix.os, 'windows') && 'pwsh' || 'bash' }}
+      run: |
+        cmake --build ../libQuotient/build
+        cmake --install ../libQuotient/build
+
+    - name: Record libQuotient lib path
+      if: startsWith(matrix.os, 'ubuntu') && matrix.composition == 'dynamic'
+      run: |
+        # Only the top-level lib dir: the QML plugin under lib/qml also
+        # matches libQuotient*.so and would make this multi-line
+        QUOTIENT_SO_PATH=$(dirname $(find ~/.local/lib* -maxdepth 1 -name 'libQuotient*.so'))
+        test -n "$QUOTIENT_SO_PATH"
+        echo "DEP_SO_PATH=$DEP_SO_PATH:$QUOTIENT_SO_PATH" >>$GITHUB_ENV
 
     - name: Initialize CodeQL tools
       if: matrix.check == 'codeql'
@@ -232,6 +239,7 @@ jobs:
         echo "FULL_INSTALL_PATH=$DESTDIR$INSTALL_PATH" >>$GITHUB_ENV
 
     - name: Build and install Quaternion
+      shell: ${{ startsWith(matrix.os, 'windows') && 'pwsh' || 'bash' }}
       run: cmake --build build --target install
 
     - name: Perform CodeQL analysis
