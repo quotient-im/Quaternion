@@ -145,6 +145,14 @@ message(STATUS)
 # Windows, this is a GUI executable; OSX, make a bundle
 add_executable(${PROJECT_NAME} WIN32 MACOSX_BUNDLE)
 
+set_target_properties(${PROJECT_NAME} PROPERTIES
+    CXX_STANDARD 23
+    CXX_EXTENSIONS OFF
+    VISIBILITY_INLINES_HIDDEN ON
+    CXX_VISIBILITY_PRESET hidden
+)
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
+
 # Set up source files
 target_sources(${PROJECT_NAME} PRIVATE
     client/quaternionroom.cpp client/quaternionroom.h
@@ -175,6 +183,15 @@ target_sources(${PROJECT_NAME} PRIVATE
     client/main.cpp
     client/resources.qrc
 )
+
+qt_policy(SET QTP0001 NEW)
+qt_add_qml_module(${PROJECT_NAME}
+    URI io.github.quotient_im.quaternion
+    DEPENDENCIES io.github.quotient_im.libquotient
+)
+set_property(SOURCE ${CMAKE_BINARY_DIR}/quaternion_qmltyperegistrations.cpp
+    APPEND PROPERTY INCLUDE_DIRECTORIES
+    ${PROJECT_SOURCE_DIR}/client ${PROJECT_SOURCE_DIR}/client/models)
 
 # quaternion_en.ts is updated explicitly by building trbase target,
 # while all other translation files are created and updated externally at
@@ -220,8 +237,6 @@ if(APPLE)
     target_sources(${PROJECT_NAME} PRIVATE ${${PROJECT_NAME}_MAC_ICON})
 endif(APPLE)
 
-target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
-
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     GIT_SHA1="${GIT_SHA1}" LIB_GIT_SHA1="${LIB_GIT_SHA1}")
 target_compile_definitions(${PROJECT_NAME} PRIVATE QT_NO_JAVA_STYLE_ITERATORS)
@@ -231,21 +246,6 @@ endif ()
 target_link_libraries(${PROJECT_NAME} PRIVATE ${QUOTIENT} ${QUOTIENT}plugin
     ${Qt}::Widgets ${Qt}::Quick ${Qt}::Qml ${Qt}::Gui ${Qt}::Network ${Qt}::QuickControls2 ${Qt}::QuickWidgets)
 
-qt_policy(SET QTP0001 NEW)
-qt_add_qml_module(${PROJECT_NAME}
-    URI io.github.quotient_im.quaternion
-    DEPENDENCIES io.github.quotient_im.libquotient
-)
-set_property(SOURCE ${CMAKE_BINARY_DIR}/quaternion_qmltyperegistrations.cpp
-    APPEND PROPERTY INCLUDE_DIRECTORIES
-    ${PROJECT_SOURCE_DIR}/client ${PROJECT_SOURCE_DIR}/client/models)
-
-set_target_properties(${PROJECT_NAME} PROPERTIES
-    CXX_STANDARD 23
-    CXX_EXTENSIONS OFF
-    VISIBILITY_INLINES_HIDDEN ON
-    CXX_VISIBILITY_PRESET hidden
-)
 # macOS specific config for bundling
 if (APPLE)
     set_property(TARGET ${PROJECT_NAME} PROPERTY MACOSX_BUNDLE_INFO_PLIST
