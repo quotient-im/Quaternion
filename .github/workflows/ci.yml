@@ -194,20 +194,11 @@ jobs:
         cd libQuotient
         cmake -S . -B build $CMAKE_ARGS
         cmake --build build
-        if [[ '${{ matrix.composition }}' == 'dynamic' && '${{ runner.os }}' == 'Linux' ]]; then
-            echo "=== All cmake_install.cmake files ==="
-            find build -name "cmake_install.cmake" | sort
-            echo "=== grep 'file(env' recursively ==="
-            grep -rn "file(env" build/ --include="*.cmake" 2>/dev/null || echo "(no file(env matches)"
-            echo "=== Subdirectory install scripts content ==="
-            for f in $(find build -mindepth 2 -name "cmake_install.cmake" | sort); do
-                echo "--- $f ---"
-                cat "$f"
-            done
-        fi
         cmake --install build
         if [[ '${{ matrix.composition }}' == 'dynamic' ]]; then
-            QUOTIENT_SO_PATH=$(dirname $(find ~/.local/lib* -name 'libQuotient*.so'))
+            # Only the top-level lib dir: the QML plugin under lib/qml also
+            # matches libQuotient*.so and would make this multi-line
+            QUOTIENT_SO_PATH=$(dirname $(find ~/.local/lib* -maxdepth 1 -name 'libQuotient*.so'))
             test -n "$QUOTIENT_SO_PATH"
             echo "DEP_SO_PATH=$DEP_SO_PATH:$QUOTIENT_SO_PATH" >>$GITHUB_ENV
         fi
