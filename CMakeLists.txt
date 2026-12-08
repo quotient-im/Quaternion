@@ -243,8 +243,12 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE QT_NO_JAVA_STYLE_ITERATORS)
 if (NOT CMAKE_CXX_COMPILER_ID STREQUAL GNU) # https://bugzilla.redhat.com/show_bug.cgi?id=1721553
     target_precompile_headers(${PROJECT_NAME} PRIVATE <Quotient/room.h>)
 endif ()
-target_link_libraries(${PROJECT_NAME} PRIVATE ${QUOTIENT} ${QUOTIENT}plugin
+target_link_libraries(${PROJECT_NAME} PRIVATE ${QUOTIENT}
     ${Qt}::Widgets ${Qt}::Quick ${Qt}::Qml ${Qt}::Gui ${Qt}::Network ${Qt}::QuickControls2 ${Qt}::QuickWidgets)
+# The QML plugin is only linkable when libQuotient is static
+if (NOT BUILD_SHARED_LIBS)
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${QUOTIENT}plugin)
+endif()
 
 # macOS specific config for bundling
 if (APPLE)
