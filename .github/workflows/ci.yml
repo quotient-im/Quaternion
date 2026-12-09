@@ -96,7 +96,7 @@ jobs:
         cmake-version: '3.x'
 
     - name: Install Qt and necessary tools
-      if: !startsWith(matrix.os, 'ubuntu') # On Linux, Qt comes from the package repos
+      if: "!startsWith(matrix.os, 'ubuntu')" # On Linux, Qt comes from the package repos
       uses: jurplel/install-qt-action@v4.5.0
       with:
         version: '${{ matrix.qt-version }}.*'
